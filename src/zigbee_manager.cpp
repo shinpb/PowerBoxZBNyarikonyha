@@ -16,6 +16,7 @@
 #include "zigbee_endpoints.h"
 #include "zigbee_reporting.h"
 #include "sensor_manager.h"   // measure_all_once, start_measurement_tasks
+#include "zigbee_attr.h"      // zb_publish_reset_reason
 #include "health.h"
 #include "heartbeat.h"
 #include "config.h"
@@ -133,6 +134,7 @@ static bool esp_zigbee_app_signal_handler(const ezb_app_signal_t *app_signal)
             // Valid attribute values must exist before the stack sends its first reports
             // (otherwise the invalid initial 0x8000/0xFFFF values go out after every start).
             measure_all_once();
+            zb_publish_reset_reason();   // constant per run: one write here = one report, no polling in the measurement cycles
             // D7: the registration (long NVS iteration) is over and the stack runs, the measurement tasks may start
             start_measurement_tasks();
             // D3/N4: the Default Response is disabled at EVERY start (quick); the firmware default intervals and

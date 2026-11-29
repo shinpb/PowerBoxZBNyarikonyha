@@ -20,3 +20,6 @@ bool zb_write_pzem(uint8_t ep, const pzem_zcl_t &z, bool pre_start);
 void zb_publish_fault(bool pre_start);
 // Uptime (0xFC11 / 0x0001, seconds since boot, saturating at ZB_UPTIME_MAX). Writes only when the second changed.
 void zb_publish_uptime(bool pre_start);
+// Reset reason of the last boot (0xFC11 / 0x0002, esp_reset_reason_t). Constant for the whole run: written once from the
+// stack's start signal (stack context, no lock), before the first reports; the change from the initial value is the report.
+void zb_publish_reset_reason();

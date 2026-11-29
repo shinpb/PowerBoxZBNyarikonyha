@@ -180,6 +180,12 @@ struct AppConfig {
             const uint16_t MaxInterval = 60;    // s: periodic report if nothing else triggered one
             const uint32_t Threshold = 1;       // s: the counter changes every second, so MinInterval decides
         } Uptime;
+
+        struct {                            // reset reason (0xFC11 / 0x0002): written once after the start = one report;
+            const uint8_t  Enabled = 1;     // the periodic report is only a refresh (it is also readable on demand)
+            const uint16_t MinInterval = 0;
+            const uint16_t MaxInterval = 3600;
+        } ResetReason;
     } Reporting;
 
     // I2C Bus Configuration

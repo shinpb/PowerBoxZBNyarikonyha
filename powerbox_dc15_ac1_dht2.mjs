@@ -74,6 +74,7 @@ const REPORTING = {
     dhtHumidity: {min: 5, max: 60, change: 200}, // 2 %RH
     dc: {min: 2, max: 30}, // thresholds per channel: DC_THRESHOLDS
     fault: {min: 0, max: 3600, change: 1},
+    resetReason: {min: 0, max: 3600, change: 0}, // enum8 is discrete: reported on change, hourly refresh (mirror of Config.Reporting.ResetReason)
     uptime: {min: 30, max: 60, change: 1}, // s; min = fastest automatic report (mirror of Config.Reporting.Uptime)
     // PZEM, raw units: 0.1 V, 10 mA, 1 W, 0.1 Hz, 1 %, 1 Wh (mirror of Config.Reporting.Pzem: 1 V, 0.05 A, 2 W, 0.2 Hz, 5 %, 0.010 kWh)
     pzem: {min: 5, max: 60, voltage: 10, current: 5, power: 2, frequency: 2, powerFactor: 5, energy: 10},
@@ -186,9 +187,11 @@ const fzEnergy = {
 const DIAG_CLUSTER = 'powerboxDiag';
 const DIAG_CLUSTER_ID = 0xfc11;
 const DIAG_ATTR_FAULT_MASK = 0x0000;
+const DIAG_ATTR_RESET_REASON = 0x0002; // enum8 = esp_reset_reason_t of the last boot, 0xFF = not published yet
 const DIAG_ATTR_UPTIME = 0x0001; // uint32 seconds since boot; 0xFFFFFFFF = invalid (the firmware saturates at 0xFFFFFFFE)
 const TYPE_BITMAP32 = 0x1b;
 const TYPE_UINT32 = 0x23;
+const TYPE_ENUM8 = 0x30;
 
 const FAULT_BITS = [
     [0, 'board'], [1, 'dht1'], [2, 'dht2'],
@@ -228,6 +231,20 @@ const fzUptime = {
     },
 };
 
+// esp_reset_reason_t (ESP-IDF esp_system.h); anything else -> 'unknown'
+const RESET_REASONS = ['unknown', 'power_on', 'external_pin', 'software', 'panic', 'interrupt_wdt', 'task_wdt', 'other_wdt',
+    'deep_sleep', 'brownout', 'sdio', 'usb', 'jtag', 'efuse', 'power_glitch', 'cpu_lockup'];
+
+const fzResetReason = {
+    cluster: DIAG_CLUSTER,
+    type: ['attributeReport', 'readResponse'],
+    convert: (model, msg, publish, options, meta) => {
+        const raw = msg.data.resetReason !== undefined ? msg.data.resetReason : msg.data[DIAG_ATTR_RESET_REASON];
+        if (raw === undefined) return undefined;
+        return {reset_reason: RESET_REASONS[raw] ?? 'unknown'};
+    },
+};
+
 const fzFaultMask = {
     cluster: DIAG_CLUSTER,
     type: ['attributeReport', 'readResponse'],
@@ -250,6 +267,15 @@ const tzUptime = {
     convertGet: async (entity, key, meta) => {
         const board = meta.device.getEndpoint(BOARD_ENDPOINT.board);
         await board.read(DIAG_CLUSTER, ['uptime']);
+    },
+};
+
+// Refresh button of the reset reason
+const tzResetReason = {
+    key: ['reset_reason'],
+    convertGet: async (entity, key, meta) => {
+        const board = meta.device.getEndpoint(BOARD_ENDPOINT.board);
+        await board.read(DIAG_CLUSTER, ['resetReason']);
     },
 };
 
@@ -300,6 +326,9 @@ const dcExposes = [
         .withUnit('s')
         .withDescription('Seconds since the last boot (automatic report at most every 30 s; the refresh button reads it now)')
         .withCategory('diagnostic'),
+    exposes.enum('reset_reason', exposes.access.STATE_GET, RESET_REASONS)
+        .withDescription('Reason of the last reset (reported once after the start; the refresh button reads it now)')
+        .withCategory('diagnostic'),
 ];
 for (const name of Object.keys(DC_ENDPOINTS)) {
     dcExposes.push(
@@ -345,6 +374,7 @@ const definition = {
             attributes: {
                 faultMask: {name: 'faultMask', ID: DIAG_ATTR_FAULT_MASK, type: Zcl.DataType.BITMAP32},
                 uptime: {name: 'uptime', ID: DIAG_ATTR_UPTIME, type: Zcl.DataType.UINT32},
+                resetReason: {name: 'resetReason', ID: DIAG_ATTR_RESET_REASON, type: Zcl.DataType.ENUM8},
             },
             commands: {},
             commandsResponse: {},
@@ -362,8 +392,8 @@ const definition = {
         humidityExtend,
     ],
 
-    fromZigbee: [fzDcMeasurement, fzAcMeasurement, fzEnergy, fzFault, fzFaultMask, fzUptime],
-    toZigbee: [tzFault, tzUptime, tzEnergyReset],
+    fromZigbee: [fzDcMeasurement, fzAcMeasurement, fzEnergy, fzFault, fzFaultMask, fzUptime, fzResetReason],
+    toZigbee: [tzFault, tzUptime, tzResetReason, tzEnergyReset],
     exposes: dcExposes,
 
     // bind + reporting for the 15 DC endpoints (DHT is configured by the modernExtend above)
@@ -401,8 +431,16 @@ const definition = {
                         reportableChange: REPORTING.uptime.change,
                     },
                 ]);
+                await board.configureReporting(DIAG_CLUSTER, [
+                    {
+                        attribute: {ID: DIAG_ATTR_RESET_REASON, type: TYPE_ENUM8},
+                        minimumReportInterval: REPORTING.resetReason.min,
+                        maximumReportInterval: REPORTING.resetReason.max,
+                        reportableChange: REPORTING.resetReason.change,
+                    },
+                ]);
                 await board.read('genBinaryInput', ['presentValue']);
-                await board.read(DIAG_CLUSTER, [DIAG_ATTR_FAULT_MASK, DIAG_ATTR_UPTIME]);
+                await board.read(DIAG_CLUSTER, [DIAG_ATTR_FAULT_MASK, DIAG_ATTR_UPTIME, DIAG_ATTR_RESET_REASON]);
             } catch (error) {
                 failures.push(`fault indication (EP ${BOARD_ENDPOINT.board}): ${error.message}`);
             }

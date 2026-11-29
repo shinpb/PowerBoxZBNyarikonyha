@@ -30,7 +30,7 @@ automatically.
 
 | Endpoint | Content |
 |---|---|
-| 0x01 | board temperature, Basic, fault indication (Binary Input), the fault mask and the uptime in seconds (manufacturer cluster `0xFC11`; the uptime saturates at 0xFFFFFFFE, is reported at most every 30 s and can be refreshed from the Zigbee2MQTT frontend) |
+| 0x01 | board temperature, Basic, fault indication (Binary Input), the fault mask, the reset reason and the uptime in seconds (manufacturer cluster `0xFC11`; the uptime saturates at 0xFFFFFFFE, is reported at most every 30 s and can be refreshed from the Zigbee2MQTT frontend) |
 | 0x02, 0x03 | DHT #1, #2: temperature, humidity |
 | 0x10–0x12, 0x13–0x15, 0x16–0x18, 0x19–0x1B, 0x20–0x22 | INA3221 #1 … #5, channels 1–3: DC voltage, current, power (Electrical Measurement, DC attributes) |
 | 0x30 | PZEM-004T #1: Electrical Measurement (AC) + Metering (energy), and the control cluster `0xFC12` |

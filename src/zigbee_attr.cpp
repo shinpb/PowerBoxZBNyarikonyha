@@ -12,6 +12,7 @@
 #include "health.h"
 #include "config.h"
 #include "esp_timer.h"
+#include "esp_system.h"   // esp_reset_reason()
 
 #define ZB_SET(ep, cl, at, val) do {                                              \
     auto st_ = ezb_zcl_set_attr_value((ep), (cl), EZB_ZCL_CLUSTER_SERVER, (at),   \
@@ -124,4 +125,12 @@ void zb_publish_uptime(bool pre_start) {
         s_up_written = true;
     }
     zb_unlock(pre_start);
+}
+
+// Reset reason: constant for the whole run. Called from the start signal handler (stack context, like the pre_start
+// writes: no join needed, no lock needed). The change from ZB_RESET_REASON_UNSET is reported (min 0), afterwards it can be
+// read on demand. Harmless if the start signal repeats (same value).
+void zb_publish_reset_reason() {
+    uint8_t rr = (uint8_t)esp_reset_reason();
+    ZB_SET(Config.Zigbee.Board.Endpoint, ZB_DIAG_CLUSTER_ID, ZB_DIAG_ATTR_RESET_REASON, &rr);
 }

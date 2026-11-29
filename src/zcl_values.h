@@ -55,6 +55,12 @@ static inline uint32_t zb_uptime_from_us(int64_t us) {
     const int64_t s = us / 1000000LL;
     return (s >= (int64_t)ZB_UPTIME_MAX) ? ZB_UPTIME_MAX : (uint32_t)s;
 }
+//  - ZB_DIAG_ATTR_RESET_REASON (enum8, read-only, reportable): esp_reset_reason_t of the last boot (0 unknown, 1 power-on,
+//    2 external pin, 3 esp_restart(), 4 panic, 5 interrupt WDT, 6 task WDT, 7 other WDT, 8 deep sleep, 9 brownout, 10 SDIO,
+//    11 USB, 12 JTAG, 13 eFuse, 14 power glitch, 15 CPU lockup). 0xFF = not published yet (initial value); it is written once
+//    after the start, which is reported (the converter maps the numbers to names).
+static constexpr uint16_t ZB_DIAG_ATTR_RESET_REASON = 0x0002;
+static constexpr uint8_t  ZB_RESET_REASON_UNSET     = 0xFF;
 // Control cluster on each PZEM endpoint (manufacturer-specific, separate from the diagnostics cluster above):
 // attribute ZB_CTRL_ATTR_ENERGY_RESET (uint8, read/write): writing 1 resets the module's energy counter
 // (see Config.Sensor.Pzem.EnergyReset), 0 is ignored; the firmware sets the attribute back to 0 after the request was

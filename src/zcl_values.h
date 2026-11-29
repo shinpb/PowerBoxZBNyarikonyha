@@ -45,6 +45,16 @@ static constexpr uint8_t  ZCL_METER_FORMAT = 0x3B;   // SummationFormatting: 7 d
 //    health_zb_mask() (sensor bits 0..15, bus bits 16..23; bit map in health.h)
 static constexpr uint16_t ZB_DIAG_CLUSTER_ID      = 0xFC11;
 static constexpr uint16_t ZB_DIAG_ATTR_FAULT_MASK = 0x0000;
+//  - ZB_DIAG_ATTR_UPTIME (uint32, read-only, reportable): seconds since boot. 0xFFFFFFFF is the ZCL "invalid" value of
+//    uint32, so the counter saturates at ZB_UPTIME_MAX (0xFFFFFFFE, ~136 years) instead of wrapping to 0.
+static constexpr uint16_t ZB_DIAG_ATTR_UPTIME     = 0x0001;
+static constexpr uint32_t ZB_UPTIME_MAX           = 0xFFFFFFFEu;
+// Microseconds since boot (esp_timer_get_time(), int64: no overflow in practice) -> saturating uint32 seconds.
+static inline uint32_t zb_uptime_from_us(int64_t us) {
+    if (us <= 0) return 0;
+    const int64_t s = us / 1000000LL;
+    return (s >= (int64_t)ZB_UPTIME_MAX) ? ZB_UPTIME_MAX : (uint32_t)s;
+}
 // Control cluster on each PZEM endpoint (manufacturer-specific, separate from the diagnostics cluster above):
 // attribute ZB_CTRL_ATTR_ENERGY_RESET (uint8, read/write): writing 1 resets the module's energy counter
 // (see Config.Sensor.Pzem.EnergyReset), 0 is ignored; the firmware sets the attribute back to 0 after the request was

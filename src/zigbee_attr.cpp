@@ -11,6 +11,7 @@
 #include "zcl_values.h"
 #include "health.h"
 #include "config.h"
+#include "esp_timer.h"
 
 #define ZB_SET(ep, cl, at, val) do {                                              \
     auto st_ = ezb_zcl_set_attr_value((ep), (cl), EZB_ZCL_CLUSTER_SERVER, (at),   \
@@ -108,3 +109,19 @@ void zb_publish_fault(bool pre_start) {
     zb_unlock(pre_start);
 }
 
+// Uptime: whole seconds since boot (esp_timer int64 -> saturating uint32, never wraps to 0).
+// Called from the 1 s DC cycle; the stack's min report interval (30 s) limits the radio traffic.
+static bool     s_up_written = false;
+static uint32_t s_up_last = 0;
+
+void zb_publish_uptime(bool pre_start) {
+    if (!zb_write_allowed(pre_start)) return;
+    uint32_t up = zb_uptime_from_us(esp_timer_get_time());
+    zb_lock(pre_start);
+    if (!s_up_written || up != s_up_last) {
+        ZB_SET(Config.Zigbee.Board.Endpoint, ZB_DIAG_CLUSTER_ID, ZB_DIAG_ATTR_UPTIME, &up);
+        s_up_last = up;
+        s_up_written = true;
+    }
+    zb_unlock(pre_start);
+}

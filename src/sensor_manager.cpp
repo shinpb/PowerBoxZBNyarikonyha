@@ -25,15 +25,19 @@ static volatile bool s_pre_measured = false;
 static volatile bool s_tasks_started = false;
 
 // One cycle of each task: sensors, then the fault indication (written at the end of every cycle)
+// The board temperature is read in this cycle too, so its update period is Measurement.DhtMs.
 static void dht_task_cycle(bool pre_start) {
     board_cycle(pre_start);
     dht_cycle(pre_start);
     zb_publish_fault(pre_start);
 }
 
+// The uptime is written here only because this is the one task with a 1 s period in the current configuration
+// (Measurement.DcMs): logically it does not belong to the DC measurement. If DcMs changes, the uptime update period changes with it.
 static void dc_task_cycle(bool pre_start) {
     ina_cycle(pre_start);
     zb_publish_fault(pre_start);
+    zb_publish_uptime(pre_start);
 }
 
 static void pzem_task_cycle(bool pre_start) {

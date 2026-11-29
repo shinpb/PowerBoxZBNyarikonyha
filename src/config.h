@@ -66,8 +66,8 @@ struct AppConfig {
 
     // Measurement Intervals
     struct {
-        const int DhtMs = 3000;
-        const int DcMs = 1000;
+        const int DhtMs = 3000;    // also the update period of the board temperature (it is read in the DHT task cycle)
+        const int DcMs = 1000;     // also the update period of the uptime attribute (written in the DC task cycle)
         const int PzemMs = 1000;   // PZEM poll period (the module refreshes its registers a few times per second)
     } Measurement;
 
@@ -173,6 +173,13 @@ struct AppConfig {
             const uint16_t MaxInterval = 3600;
             const uint16_t MinInterval = 0;
         } Fault;
+
+        struct {                            // uptime (0xFC11 / 0x0001, seconds): at most one automatic report per MinInterval
+            const uint8_t  Enabled = 1;
+            const uint16_t MinInterval = 30;    // s: hard upper bound of the report rate
+            const uint16_t MaxInterval = 60;    // s: periodic report if nothing else triggered one
+            const uint32_t Threshold = 1;       // s: the counter changes every second, so MinInterval decides
+        } Uptime;
     } Reporting;
 
     // I2C Bus Configuration

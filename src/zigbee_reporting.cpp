@@ -18,7 +18,7 @@
 
 // ---- Firmware default reporting (D3/N4, Config.Reporting) ----
 // Written ONCE, on a factory-new start before the first join, by reporting_defaults_task (below). One update takes
-// ~0.5 s (all 52 + 6 per PZEM records: ~26 s), too long for the signal handler, so the task takes the Zigbee lock for every single
+// ~0.5 s (all 53 + 6 per PZEM records: ~26 s), too long for the signal handler, so the task takes the Zigbee lock for every single
 // call and releases it between the records. After the join the coordinator (Z2M configure) overwrites the values.
 static unsigned s_def_ok = 0, s_def_missing = 0;
 
@@ -47,7 +47,7 @@ static void set_default_report(const char *name, uint8_t ep, uint16_t cluster, u
 static int16_t scaled_s16(float v, float mul) { return (int16_t)lroundf(v * mul); }
 
 // ---- The list of reportable attributes (single definition, used by the defaults and by the Default Response off) ----
-enum rec_kind_t { RK_BOARD, RK_DHT_T, RK_DHT_H, RK_DC_V, RK_DC_I, RK_DC_P, RK_FAULT, RK_FAULT_MASK,
+enum rec_kind_t { RK_BOARD, RK_DHT_T, RK_DHT_H, RK_DC_V, RK_DC_I, RK_DC_P, RK_FAULT, RK_FAULT_MASK, RK_UPTIME,
                   RK_PZEM_V, RK_PZEM_I, RK_PZEM_P, RK_PZEM_F, RK_PZEM_PF, RK_PZEM_E };
 
 struct rec_t {
@@ -60,7 +60,7 @@ struct rec_t {
     uint8_t     ch  = 0;
 };
 
-// Calls f(const rec_t &) for every reportable attribute of the device (52 records: board 1 + fault 2 + DHT 2x2 + DC 15x3,
+// Calls f(const rec_t &) for every reportable attribute of the device (53 records: board 1 + fault 2 + uptime 1 + DHT 2x2 + DC 15x3,
 // + 6 per PZEM module: V, I, P, f, PF, energy). PowerFactor and Metering CurrentSummationDelivered are created read-only
 // by the stack: zigbee_endpoints.cpp (make_reportable) adds the Reporting flag, otherwise a Configure Reporting is answered with
 // UNREPORTABLE_ATTRIBUTE (0x8C).
@@ -106,6 +106,7 @@ static void for_each_record(F &&f)
     f(rec_t{"fault", ep_b, EZB_ZCL_CLUSTER_ID_BINARY_INPUT,
             EZB_ZCL_ATTR_BINARY_INPUT_PRESENT_VALUE_ID, RK_FAULT});
     f(rec_t{"fault mask", ep_b, ZB_DIAG_CLUSTER_ID, ZB_DIAG_ATTR_FAULT_MASK, RK_FAULT_MASK});
+    f(rec_t{"uptime", ep_b, ZB_DIAG_CLUSTER_ID, ZB_DIAG_ATTR_UPTIME, RK_UPTIME});
 }
 
 // Reporting parameters of a record from Config.Reporting. false = the global or the category switch is off.
@@ -164,6 +165,11 @@ static bool report_params(const rec_t &r, uint16_t &min_s, uint16_t &max_s, ezb_
     case RK_FAULT_MASK:
         if (!RP.Fault.Enabled) return false;
         min_s = RP.Fault.MinInterval; max_s = RP.Fault.MaxInterval;
+        return true;
+    case RK_UPTIME:
+        if (!RP.Uptime.Enabled) return false;
+        min_s = RP.Uptime.MinInterval; max_s = RP.Uptime.MaxInterval;
+        delta.u32 = RP.Uptime.Threshold;
         return true;
     }
     return false;
@@ -234,7 +240,7 @@ bool zb_start_reporting_defaults()
     static bool started = false;
     const auto &RP = Config.Reporting;
     if (started) return !s_defaults_done;   // still running: it starts the steering; already done: the caller must
-    if (!RP.Enabled || !(RP.Board.Enabled || RP.Dht.Enabled || RP.Dc.Enabled || RP.Pzem.Enabled || RP.Fault.Enabled)) {
+    if (!RP.Enabled || !(RP.Board.Enabled || RP.Dht.Enabled || RP.Dc.Enabled || RP.Pzem.Enabled || RP.Fault.Enabled || RP.Uptime.Enabled)) {
         LOGI_REP("Firmware default reporting is off (config)");
         return false;
     }

@@ -74,6 +74,7 @@ const REPORTING = {
     dhtHumidity: {min: 5, max: 60, change: 200}, // 2 %RH
     dc: {min: 2, max: 30}, // thresholds per channel: DC_THRESHOLDS
     fault: {min: 0, max: 3600, change: 1},
+    uptime: {min: 30, max: 60, change: 1}, // s; min = fastest automatic report (mirror of Config.Reporting.Uptime)
     // PZEM, raw units: 0.1 V, 10 mA, 1 W, 0.1 Hz, 1 %, 1 Wh (mirror of Config.Reporting.Pzem: 1 V, 0.05 A, 2 W, 0.2 Hz, 5 %, 0.010 kWh)
     pzem: {min: 5, max: 60, voltage: 10, current: 5, power: 2, frequency: 2, powerFactor: 5, energy: 10},
 };
@@ -185,7 +186,9 @@ const fzEnergy = {
 const DIAG_CLUSTER = 'powerboxDiag';
 const DIAG_CLUSTER_ID = 0xfc11;
 const DIAG_ATTR_FAULT_MASK = 0x0000;
+const DIAG_ATTR_UPTIME = 0x0001; // uint32 seconds since boot; 0xFFFFFFFF = invalid (the firmware saturates at 0xFFFFFFFE)
 const TYPE_BITMAP32 = 0x1b;
+const TYPE_UINT32 = 0x23;
 
 const FAULT_BITS = [
     [0, 'board'], [1, 'dht1'], [2, 'dht2'],
@@ -214,6 +217,17 @@ const convertFaultMask = (model, msg, publish, options, meta) => {
     return {fault_mask: raw, fault_detail: faultText(raw)};
 };
 
+const fzUptime = {
+    cluster: DIAG_CLUSTER,
+    type: ['attributeReport', 'readResponse'],
+    convert: (model, msg, publish, options, meta) => {
+        const raw = msg.data.uptime !== undefined ? msg.data.uptime : msg.data[DIAG_ATTR_UPTIME];
+        if (raw === undefined) return undefined;
+        // invalid value (0xFFFFFFFF) -> null
+        return {uptime: raw === null || raw === 0xffffffff || Number.isNaN(raw) ? null : raw};
+    },
+};
+
 const fzFaultMask = {
     cluster: DIAG_CLUSTER,
     type: ['attributeReport', 'readResponse'],
@@ -227,6 +241,15 @@ const tzFault = {
         const board = meta.device.getEndpoint(BOARD_ENDPOINT.board);
         await board.read('genBinaryInput', ['presentValue']);
         await board.read(DIAG_CLUSTER, ['faultMask']);
+    },
+};
+
+// Refresh button of the uptime
+const tzUptime = {
+    key: ['uptime'],
+    convertGet: async (entity, key, meta) => {
+        const board = meta.device.getEndpoint(BOARD_ENDPOINT.board);
+        await board.read(DIAG_CLUSTER, ['uptime']);
     },
 };
 
@@ -273,6 +296,10 @@ const dcExposes = [
     exposes.text('fault_detail', exposes.access.STATE_GET)
         .withDescription('Faulty units (board, dhtN, inaN, pzemN, i2c_*, uart_*) or "ok"')
         .withCategory('diagnostic'),
+    exposes.numeric('uptime', exposes.access.STATE_GET)
+        .withUnit('s')
+        .withDescription('Seconds since the last boot (automatic report at most every 30 s; the refresh button reads it now)')
+        .withCategory('diagnostic'),
 ];
 for (const name of Object.keys(DC_ENDPOINTS)) {
     dcExposes.push(
@@ -317,6 +344,7 @@ const definition = {
             name: DIAG_CLUSTER,
             attributes: {
                 faultMask: {name: 'faultMask', ID: DIAG_ATTR_FAULT_MASK, type: Zcl.DataType.BITMAP32},
+                uptime: {name: 'uptime', ID: DIAG_ATTR_UPTIME, type: Zcl.DataType.UINT32},
             },
             commands: {},
             commandsResponse: {},
@@ -334,8 +362,8 @@ const definition = {
         humidityExtend,
     ],
 
-    fromZigbee: [fzDcMeasurement, fzAcMeasurement, fzEnergy, fzFault, fzFaultMask],
-    toZigbee: [tzFault, tzEnergyReset],
+    fromZigbee: [fzDcMeasurement, fzAcMeasurement, fzEnergy, fzFault, fzFaultMask, fzUptime],
+    toZigbee: [tzFault, tzUptime, tzEnergyReset],
     exposes: dcExposes,
 
     // bind + reporting for the 15 DC endpoints (DHT is configured by the modernExtend above)
@@ -365,8 +393,16 @@ const definition = {
                         reportableChange: REPORTING.fault.change,
                     },
                 ]);
+                await board.configureReporting(DIAG_CLUSTER, [
+                    {
+                        attribute: {ID: DIAG_ATTR_UPTIME, type: TYPE_UINT32},
+                        minimumReportInterval: REPORTING.uptime.min,
+                        maximumReportInterval: REPORTING.uptime.max,
+                        reportableChange: REPORTING.uptime.change,
+                    },
+                ]);
                 await board.read('genBinaryInput', ['presentValue']);
-                await board.read(DIAG_CLUSTER, [DIAG_ATTR_FAULT_MASK]);
+                await board.read(DIAG_CLUSTER, [DIAG_ATTR_FAULT_MASK, DIAG_ATTR_UPTIME]);
             } catch (error) {
                 failures.push(`fault indication (EP ${BOARD_ENDPOINT.board}): ${error.message}`);
             }

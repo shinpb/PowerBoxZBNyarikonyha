@@ -20,6 +20,7 @@ static void add_diag_clusters(ezb_af_ep_desc_t ep_desc);
 
 // Diagnostic attribute (4.8): backing storage, written through ezb_zcl_set_attr_value()
 static uint32_t diag_fault_mask    = 0;
+static uint32_t diag_uptime        = 0;
 
 static int16_t dc_val_v[n_INA][INA3221_BUS_NUMBER] = {0};
 static int16_t dc_val_i[n_INA][INA3221_BUS_NUMBER] = {0};
@@ -337,6 +338,10 @@ static void add_diag_clusters(ezb_af_ep_desc_t ep_desc) {
                                                        EZB_ZCL_ATTR_ACCESS_READ_ONLY | EZB_ZCL_ATTR_ACCESS_REPORTING,
                                                        &diag_fault_mask);
     if (r != EZB_ERR_NONE) LOGW_ZB("diag cluster add_attr ret=%d", (int)r);
+    r = ezb_zcl_custom_cluster_desc_add_attr(cc, ZB_DIAG_ATTR_UPTIME, EZB_ZCL_ATTR_TYPE_UINT32,
+                                             EZB_ZCL_ATTR_ACCESS_READ_ONLY | EZB_ZCL_ATTR_ACCESS_REPORTING,
+                                             &diag_uptime);
+    if (r != EZB_ERR_NONE) LOGW_ZB("diag cluster uptime add_attr ret=%d", (int)r);
     ezb_af_endpoint_add_cluster_desc(ep_desc, cc);
 }
 

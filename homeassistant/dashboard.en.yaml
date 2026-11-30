@@ -1,0 +1,220 @@
+# PowerBox Home Assistant dashboard (English). Raw-configuration-editor YAML of a sections view.
+# Entity IDs assume the Zigbee2MQTT friendly name "powerbox": replace `powerbox` with your friendly name
+# (sensor.<friendly_name>_<property>). Rename the channel titles to what is connected to them.
+title: PowerBox
+views:
+  - title: PowerBox
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: AC mains (PZEM)
+          - type: entities
+            title: Mains meter
+            show_header_toggle: false
+            entities:
+              - entity: sensor.powerbox_voltage_pzem1
+                name: Voltage
+              - entity: sensor.powerbox_current_pzem1
+                name: Current
+              - entity: sensor.powerbox_power_pzem1
+                name: Power
+              - entity: sensor.powerbox_energy_pzem1
+                name: Energy
+              - entity: sensor.powerbox_ac_frequency_pzem1
+                name: Frequency
+              - entity: sensor.powerbox_power_factor_pzem1
+                name: Power factor
+      - type: grid
+        cards:
+          - type: heading
+            heading: Temperature and humidity
+          - type: entities
+            title: Sensors
+            show_header_toggle: false
+            entities:
+              - entity: sensor.powerbox_temperature_dht1
+                name: DHT1 temperature
+              - entity: sensor.powerbox_humidity_dht1
+                name: DHT1 humidity
+              - entity: sensor.powerbox_temperature_dht2
+                name: DHT2 temperature
+              - entity: sensor.powerbox_humidity_dht2
+                name: DHT2 humidity
+              - entity: sensor.powerbox_temperature_board
+                name: Board (ESP32) temperature
+      - type: grid
+        cards:
+          - type: heading
+            heading: Status
+          - type: entities
+            title: Diagnostics
+            show_header_toggle: false
+            entities:
+              - entity: binary_sensor.powerbox_fault
+                name: Fault
+              - entity: sensor.powerbox_fault_detail
+                name: Fault details
+              - entity: sensor.powerbox_uptime
+                name: Uptime (s)
+              - entity: sensor.powerbox_reset_reason
+                name: Last reset reason
+              - entity: sensor.powerbox_linkquality
+                name: Link quality
+      - type: grid
+        cards:
+          - type: heading
+            heading: DC channels
+          - type: entities
+            title: DC channel 01 (INA1 / CH1)
+            show_header_toggle: false
+            entities:
+              - entity: sensor.powerbox_voltage_ina1ch1
+                name: Voltage
+              - entity: sensor.powerbox_current_ina1ch1
+                name: Current
+              - entity: sensor.powerbox_power_ina1ch1
+                name: Power
+          - type: entities
+            title: DC channel 02 (INA1 / CH2)
+            show_header_toggle: false
+            entities:
+              - entity: sensor.powerbox_voltage_ina1ch2
+                name: Voltage
+              - entity: sensor.powerbox_current_ina1ch2
+                name: Current
+              - entity: sensor.powerbox_power_ina1ch2
+                name: Power
+          - type: entities
+            title: DC channel 03 (INA1 / CH3)
+            show_header_toggle: false
+            entities:
+              - entity: sensor.powerbox_voltage_ina1ch3
+                name: Voltage
+              - entity: sensor.powerbox_current_ina1ch3
+                name: Current
+              - entity: sensor.powerbox_power_ina1ch3
+                name: Power
+          - type: entities
+            title: DC channel 04 (INA2 / CH1)
+            show_header_toggle: false
+            entities:
+              - entity: sensor.powerbox_voltage_ina2ch1
+                name: Voltage
+              - entity: sensor.powerbox_current_ina2ch1
+                name: Current
+              - entity: sensor.powerbox_power_ina2ch1
+                name: Power
+          - type: entities
+            title: DC channel 05 (INA2 / CH2)
+            show_header_toggle: false
+            entities:
+              - entity: sensor.powerbox_voltage_ina2ch2
+                name: Voltage
+              - entity: sensor.powerbox_current_ina2ch2
+                name: Current
+              - entity: sensor.powerbox_power_ina2ch2
+                name: Power
+          - type: entities
+            title: DC channel 06 (INA2 / CH3)
+            show_header_toggle: false
+            entities:
+              - entity: sensor.powerbox_voltage_ina2ch3
+                name: Voltage
+              - entity: sensor.powerbox_current_ina2ch3
+                name: Current
+              - entity: sensor.powerbox_power_ina2ch3
+                name: Power
+          - type: entities
+            title: DC channel 07 (INA3 / CH1)
+            show_header_toggle: false
+            entities:
+              - entity: sensor.powerbox_voltage_ina3ch1
+                name: Voltage
+              - entity: sensor.powerbox_current_ina3ch1
+                name: Current
+              - entity: sensor.powerbox_power_ina3ch1
+                name: Power
+          - type: entities
+            title: DC channel 08 (INA3 / CH2)
+            show_header_toggle: false
+            entities:
+              - entity: sensor.powerbox_voltage_ina3ch2
+                name: Voltage
+              - entity: sensor.powerbox_current_ina3ch2
+                name: Current
+              - entity: sensor.powerbox_power_ina3ch2
+                name: Power
+          - type: entities
+            title: DC channel 09 (INA3 / CH3)
+            show_header_toggle: false
+            entities:
+              - entity: sensor.powerbox_voltage_ina3ch3
+                name: Voltage
+              - entity: sensor.powerbox_current_ina3ch3
+                name: Current
+              - entity: sensor.powerbox_power_ina3ch3
+                name: Power
+          - type: entities
+            title: DC channel 10 (INA4 / CH1)
+            show_header_toggle: false
+            entities:
+              - entity: sensor.powerbox_voltage_ina4ch1
+                name: Voltage
+              - entity: sensor.powerbox_current_ina4ch1
+                name: Current
+              - entity: sensor.powerbox_power_ina4ch1
+                name: Power
+          - type: entities
+            title: DC channel 11 (INA4 / CH2)
+            show_header_toggle: false
+            entities:
+              - entity: sensor.powerbox_voltage_ina4ch2
+                name: Voltage
+              - entity: sensor.powerbox_current_ina4ch2
+                name: Current
+              - entity: sensor.powerbox_power_ina4ch2
+                name: Power
+          - type: entities
+            title: DC channel 12 (INA4 / CH3)
+            show_header_toggle: false
+            entities:
+              - entity: sensor.powerbox_voltage_ina4ch3
+                name: Voltage
+              - entity: sensor.powerbox_current_ina4ch3
+                name: Current
+              - entity: sensor.powerbox_power_ina4ch3
+                name: Power
+          - type: entities
+            title: DC channel 13 (INA5 / CH1)
+            show_header_toggle: false
+            entities:
+              - entity: sensor.powerbox_voltage_ina5ch1
+                name: Voltage
+              - entity: sensor.powerbox_current_ina5ch1
+                name: Current
+              - entity: sensor.powerbox_power_ina5ch1
+                name: Power
+          - type: entities
+            title: DC channel 14 (INA5 / CH2)
+            show_header_toggle: false
+            entities:
+              - entity: sensor.powerbox_voltage_ina5ch2
+                name: Voltage
+              - entity: sensor.powerbox_current_ina5ch2
+                name: Current
+              - entity: sensor.powerbox_power_ina5ch2
+                name: Power
+          - type: entities
+            title: DC channel 15 (INA5 / CH3)
+            show_header_toggle: false
+            entities:
+              - entity: sensor.powerbox_voltage_ina5ch3
+                name: Voltage
+              - entity: sensor.powerbox_current_ina5ch3
+                name: Current
+              - entity: sensor.powerbox_power_ina5ch3
+                name: Power
+        column_span: 3
